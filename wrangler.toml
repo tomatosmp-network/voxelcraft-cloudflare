@@ -15,3 +15,5 @@ new_sqlite_classes = ["WorldRoom"]
 binding = "DB"
 database_name = "voxelcraft-db"
 database_id = "26f3b718-5da7-4dce-95dd-09d3557c7355"
+[assets]
+directory = "./public"
