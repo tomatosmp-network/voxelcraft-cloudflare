@@ -1,3 +1,4 @@
+
 {
   "name": "voxelcraft-cloudflare-backend",
   "version": "1.0.0",
@@ -13,4 +14,3 @@
     "wrangler": "^4.0.0"
   }
 }
-
