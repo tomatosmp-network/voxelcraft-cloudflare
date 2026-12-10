@@ -14,4 +14,4 @@ new_sqlite_classes = ["WorldRoom"]
 [[d1_databases]]
 binding = "DB"
 database_name = "voxelcraft-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "26f3b718-5da7-4dce-95dd-09d3557c7355"
