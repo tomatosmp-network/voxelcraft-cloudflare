@@ -595,7 +595,7 @@
           <div id="add-server-form" class="hidden bg-zinc-800/90 border border-zinc-600 p-2.5 text-white space-y-1.5">
             <div class="text-[11px] font-bold text-zinc-200">Add Server (World ID or Custom Server Address)</div>
             <input id="input-add-srv-name" type="text" maxlength="32" placeholder="Server Name (e.g. Friends SMP)" class="w-full px-2 py-1 bg-zinc-900 text-white border border-zinc-600 text-xs" />
-            <input id="input-add-srv-addr" type="text" placeholder="World ID (UUID) or Server Address (https://...)" class="w-full px-2 py-1 bg-zinc-900 text-white border border-zinc-600 text-xs" />
+            <input id="input-add-srv-addr" type="text" placeholder="VoxelCraft World ID (UUID) or VoxelCraft Server URL (https://...)" class="w-full px-2 py-1 bg-zinc-900 text-white border border-zinc-600 text-xs" />
             <div class="flex gap-1.5 justify-end">
               <button id="btn-cancel-add-server" type="button" class="mc-btn px-2.5 py-1 text-[10px] font-bold cursor-pointer">Cancel</button>
               <button id="btn-save-add-server" type="button" class="mc-btn mc-btn-green px-3 py-1 text-[10px] font-bold cursor-pointer">Save Server</button>
@@ -769,6 +769,7 @@
                 <button id="btn-cloud-push" type="button" class="mc-btn py-1.5 text-xs font-bold cursor-pointer">☁ Sync Profile Up</button>
                 <button id="btn-cloud-pull" type="button" class="mc-btn py-1.5 text-xs font-bold cursor-pointer">⬇ Pull Cloud Data</button>
               </div>
+              <button id="btn-acc-skins" type="button" class="mc-btn w-full py-1.5 text-xs font-bold cursor-pointer">🎨 Change Player Skin</button>
             </div>
           </div>
         </div>
@@ -2093,7 +2094,6 @@
         shadows: true,
         clouds: true,
         autoDay: true,
-        autoJump: true,
         autoJump: true,
         renderRadius: 4,
         sensitivity: 1.0,
@@ -5845,10 +5845,16 @@
           if (ib) ib.textContent = '📲 Install VoxelCraft 3D App';
         });
 
+        onClick('btn-acc-skins', () => {
+          playSound('click');
+          renderSkinsModal();
+          openModal('skins-modal', 'account-modal');
+        });
         document.addEventListener('visibilitychange', () => {
           if (document.hidden) {
             if (state.screen === 'playing') {
               saveCurrentWorld(true);
+              if (mpWorldId) saveActiveCloudWorld(true, true);
               clearAllInputs();
               setScreenState('paused');
             }
@@ -5859,6 +5865,7 @@
         });
         window.addEventListener('pagehide', () => {
           if (state.hasPlayedOnce) saveCurrentWorld(true);
+          if (mpWorldId) saveActiveCloudWorld(true, true);
         });
 
         // Rename Modal
@@ -6411,18 +6418,19 @@
         showToast(`Exported "${w.name}" backup!`);
       }
 
-      async function apiCall(path, method = 'GET', body = null, timeoutMs = 12000, customBaseUrl = '') {
+      async function apiCall(path, method = 'GET', body = null, timeoutMs = 12000, customBaseUrl = '', keepalive = false) {
         const base = getApiBaseUrl(customBaseUrl);
         if (!base) throw new Error('Multiplayer server is not configured in VOXELCRAFT_CONFIG.API_BASE_URL');
         const headers = { 'Content-Type': 'application/json' };
         if (!customBaseUrl && backendCfg.token) headers['Authorization'] = 'Bearer ' + backendCfg.token;
-        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const ctrl = !keepalive && typeof AbortController !== 'undefined' ? new AbortController() : null;
         const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
         try {
           const res = await fetch(base + path, {
             method,
             headers,
             body: body ? JSON.stringify(body) : undefined,
+            keepalive: !!keepalive,
             signal: ctrl ? ctrl.signal : undefined
           });
           const data = await res.json().catch(() => ({}));
@@ -6775,19 +6783,59 @@
         remotePlayers.clear();
       }
 
+      function createNameTagSprite(label) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+        ctx.fillRect(8, 12, 240, 40);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(8, 12, 240, 40);
+        ctx.font = 'bold 24px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(String(label || 'Player').slice(0, 18), 128, 33);
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.needsUpdate = true;
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+        const sp = new THREE.Sprite(mat);
+        sp.scale.set(1.6, 0.4, 1);
+        sp.position.y = 2.12;
+        return sp;
+      }
+
       function createRemoteAvatar(p) {
         const g = new THREE.Group();
-        const skin = PLAYER_SKINS.find((s) => s.id === p.skinId) || PLAYER_SKINS[0];
-        const matShirt = new THREE.MeshLambertMaterial({ color: skin.shirt || 0x22c55e });
-        const matPants = new THREE.MeshLambertMaterial({ color: skin.pants || 0x1e3a8a });
-        const matHead = new THREE.MeshLambertMaterial({ color: skin.head || 0xfbbf96 });
+        const skin = (Array.isArray(SKINS) ? SKINS.find((s) => s.id === p.skinId) : null) || SKINS[0];
+        const matShirt = new THREE.MeshLambertMaterial({ color: skin.shirt || '#0ea5e9' });
+        const matPants = new THREE.MeshLambertMaterial({ color: skin.pants || '#3730a3' });
+        const matHead = new THREE.MeshLambertMaterial({ color: skin.skin || '#d8a684' });
+        const matHair = new THREE.MeshLambertMaterial({ color: skin.hair || '#4a2e19' });
+
         const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.72, 0.30), matShirt); body.position.y = 0.96; g.add(body);
         const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), matHead); head.position.y = 1.56; g.add(head);
+        const hair = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.48), matHair); hair.position.y = 1.74; g.add(hair);
+        const armL = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.66, 0.20), matShirt); armL.position.set(-0.39, 0.98, 0); g.add(armL);
+        const armR = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.66, 0.20), matShirt); armR.position.set(0.39, 0.98, 0); g.add(armR);
         const legL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.60, 0.24), matPants); legL.position.set(-0.14, 0.30, 0); g.add(legL);
         const legR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.60, 0.24), matPants); legR.position.set(0.14, 0.30, 0); g.add(legR);
+
+        const displayName = p.username || p.name || 'Player';
+        g.add(createNameTagSprite(displayName));
         g.position.set(p.x || 2.5, (p.y || 10) - EYE_HEIGHT_STAND, p.z || 6.5);
         scene.add(g);
-        return { group: g, targetPos: g.position.clone(), targetYaw: p.yaw || 0, name: p.username || p.name || 'Player' };
+        return {
+          group: g,
+          armL, armR, legL, legR, head,
+          targetPos: g.position.clone(),
+          targetYaw: p.yaw || 0,
+          targetPitch: p.pitch || 0,
+          walkPhase: 0,
+          name: displayName
+        };
       }
 
       function mpSendBlock(x, y, z, blockId) {
@@ -6822,8 +6870,31 @@
         }
         const lerp = Math.min(1, dt * 12);
         for (const rp of remotePlayers.values()) {
+          const moved = rp.group.position.distanceTo(rp.targetPos);
           rp.group.position.lerp(rp.targetPos, lerp);
-          rp.group.rotation.y += (rp.targetYaw - rp.group.rotation.y) * lerp;
+          // Shortest-angle yaw interpolation to prevent 360-degree spin wrap
+          let dyaw = rp.targetYaw - rp.group.rotation.y;
+          while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+          while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+          rp.group.rotation.y += dyaw * lerp;
+          if (rp.head && typeof rp.targetPitch === 'number') {
+            rp.head.rotation.x += (Math.max(-0.8, Math.min(0.8, rp.targetPitch)) - rp.head.rotation.x) * lerp;
+          }
+          if (rp.legL && rp.legR && rp.armL && rp.armR) {
+            if (moved > 0.02) {
+              rp.walkPhase += dt * 10;
+              const swing = Math.sin(rp.walkPhase) * 0.65;
+              rp.legL.rotation.x = swing;
+              rp.legR.rotation.x = -swing;
+              rp.armL.rotation.x = -swing * 0.8;
+              rp.armR.rotation.x = swing * 0.8;
+            } else {
+              rp.legL.rotation.x *= 0.85;
+              rp.legR.rotation.x *= 0.85;
+              rp.armL.rotation.x *= 0.85;
+              rp.armR.rotation.x *= 0.85;
+            }
+          }
         }
       }
 
@@ -6837,7 +6908,7 @@
         log.scrollTop = log.scrollHeight;
       }
 
-      async function saveActiveCloudWorld(silent = true) {
+      async function saveActiveCloudWorld(silent = true, keepalive = false) {
         if (!mpWorldId || !getApiBaseUrl() || !backendCfg.token) return;
         try {
           const modsArr = [];
@@ -6856,7 +6927,7 @@
             dayTime: state.dayTime,
             weatherIdx: state.weatherIdx,
             mods: modsArr.slice(-4000)
-          });
+          }, 12000, '', keepalive);
           if (!silent) showToast('Cloud World saved! ☁');
         } catch (e) {
           if (!silent) showToast('Cloud save failed: ' + e.message);
@@ -6916,7 +6987,11 @@
               appendMpChat('Server', `${msg.player.username || 'Player'} joined`);
             } else if (msg.type === 'move') {
               const rp = remotePlayers.get(msg.id);
-              if (rp) { rp.targetPos.set(msg.x, msg.y - EYE_HEIGHT_STAND, msg.z); rp.targetYaw = msg.yaw; }
+              if (rp) {
+                rp.targetPos.set(msg.x, msg.y - EYE_HEIGHT_STAND, msg.z);
+                rp.targetYaw = msg.yaw;
+                if (typeof msg.pitch === 'number') rp.targetPitch = msg.pitch;
+              }
             } else if (msg.type === 'block') {
               worldMods.set(keyOf(msg.x, msg.y, msg.z), msg.blockId || null);
               markChunksDirtyAt(msg.x, msg.z);
@@ -6929,16 +7004,28 @@
                 remotePlayers.delete(msg.id);
                 setBackendStatus('online');
               }
+            } else if (msg.type === 'kicked') {
+              mpManualDisconnect = true;
+              setBackendStatus('offline', msg.code || 'Disconnected');
+              showToast(msg.error || 'Disconnected by server.');
             } else if (msg.type === 'error' && msg.error) {
+              if (msg.code === 'ROOM_FULL') mpManualDisconnect = true;
               showToast('Server: ' + msg.error);
             }
-          } catch (_) {}
+          } catch (err) {
+            console.warn('[VoxelCraft MP] message handler error:', err);
+          }
         };
         mpSocket.onerror = () => {
           setBackendStatus('failed', 'Socket error');
         };
-        mpSocket.onclose = () => {
+        mpSocket.onclose = (ev) => {
           if (mpManualDisconnect || !mpWorldId) return;
+          if (ev && (ev.code === 4001 || ev.code === 4002 || ev.code === 4003 || ev.code === 4401)) {
+            mpManualDisconnect = true;
+            setBackendStatus('offline', ev.reason || 'Disconnected');
+            return;
+          }
           if (mpReconnectAttempts < 6) {
             const delay = Math.min(10000, 1500 * Math.pow(2, mpReconnectAttempts));
             mpReconnectAttempts++;
@@ -7062,17 +7149,22 @@
           card.querySelector('.btn-csrv-join').addEventListener('click', async () => {
             playSound('click');
             if (isUrl) {
+              const targetBase = srv.address.replace(/\/+$/, '');
+              const primaryBase = String(VOXELCRAFT_CONFIG.API_BASE_URL || '').replace(/\/+$/, '');
               try {
-                const pub = await apiCall('/api/worlds/public', 'GET', null, 8000, srv.address);
+                const pub = await apiCall('/api/worlds/public', 'GET', null, 8000, targetBase);
                 if (pub.worlds && pub.worlds.length > 0) {
-                  VOXELCRAFT_CONFIG.API_BASE_URL = srv.address.replace(/\/+$/, '');
-                  backendCfg.token = '';
-                  saveBackendCfg();
+                  if (targetBase !== primaryBase) {
+                    if (!window.confirm('Switch to custom VoxelCraft server ' + targetBase + '? You will sign in there separately.')) return;
+                    VOXELCRAFT_CONFIG.API_BASE_URL = targetBase;
+                    backendCfg.token = '';
+                    saveBackendCfg();
+                  }
                   await joinCloudWorld(pub.worlds[0].id);
                 } else {
-                  showToast('No public worlds active on that server yet.');
+                  showToast('No public VoxelCraft worlds active on that server yet.');
                 }
-              } catch (e) { showToast('Server unreachable: ' + e.message); }
+              } catch (e) { showToast('VoxelCraft server unreachable: ' + e.message); }
             } else {
               joinCloudWorld(srv.address);
             }
@@ -7390,6 +7482,11 @@
               playerProfile.username = prof.user.username;
               playerProfile.friendCode = prof.user.friendCode;
               playerProfile.coins = prof.user.coins || 0;
+              if (prof.user.skinId && SKINS.some((s) => s.id === prof.user.skinId)) state.skinId = prof.user.skinId;
+              if (prof.user.settings && typeof prof.user.settings === 'object') {
+                Object.assign(settings, prof.user.settings);
+                saveSettings();
+              }
               if (prof.user.stats) playerProfile.stats = { ...playerProfile.stats, ...prof.user.stats };
               if (Array.isArray(prof.user.unlockedPacks)) playerProfile.unlockedPacks = prof.user.unlockedPacks;
               saveProfileLocal();
