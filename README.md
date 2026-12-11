@@ -1,23 +1,65 @@
-# VoxelCraft Cloudflare Backend (migration starter)
+# VoxelCraft 3D — Cloudflare Workers + D1 + Durable Objects
 
-This is a Cloudflare Workers + Durable Objects port starter, not a byte-for-byte Colyseus deployment. It replaces the Node/Express server with a Worker and one Durable Object per world.
+Complete full-stack project for **VoxelCraft 3D** (`voxelcraft-server`).
 
-## Important status
-- Implemented: `/api/health`, guest/register/login, profile GET, public/user world list, create/get/save world, `/mp` WebSocket route, basic `welcome/join/leave/move/block/inventory/chat` broadcast.
-- Not yet ported: friends endpoints, invite/delete world, full Colyseus SDK `voxel_world` protocol, robust reconnect/duplicate-session rules, presence/server browser counts, per-message rate limiting, persistent WebSocket player state across DO restarts, full HTML payload compatibility validation.
-- This is an MVP migration scaffold. Do not publish as production-ready until the remaining items are ported and the actual HTML is tested against it.
+- **Worker Name**: `voxelcraft-server`
+- **Worker URL**: `https://voxelcraft-server.himanshu0968singhgimail-com.workers.dev/`
+- **D1 Database**: `voxelcraft-db` (`26f3b718-5da7-4dce-95dd-09d3557c7355`)
+- **Durable Object**: `WORLD_ROOMS` (`WorldRoom`)
 
-## Deploy from Android
-1. Create a Cloudflare D1 database named `voxelcraft-db` in Dashboard > Storage & databases > D1 SQL Database.
-2. Copy its database ID into `wrangler.toml` replacing `REPLACE_WITH_D1_DATABASE_ID`.
-3. In D1 Console, run `database/schema.sql`.
-4. Upload this folder to a GitHub repository (exclude `.git`, `node_modules`, `.env`).
-5. Cloudflare > Workers & Pages > Create application > From Git repository. Select repo.
-6. Build command: `npm run typecheck`; Deploy command: `npx wrangler deploy`.
-7. In Worker Settings > Variables and Secrets, add `SESSION_SECRET` as a secret with at least 32 random characters.
-8. Deploy, then test `https://<worker>.<account>.workers.dev/api/health`.
+## 1. Existing database — IMPORTANT
 
-## Notes
-- Keep `SESSION_SECRET` secret. Never put it in HTML or a public repository.
-- Free plan quotas and Durable Objects billing/availability can change. Check the account's displayed limits before deployment. No always-on guarantee.
-- The `/mp` bridge uses a simplified protocol. Compare message field names with your HTML before using it with players.
+The owner has already applied `migration.sql` to the existing `voxelcraft-db` database. **Do not run it again**: its `ALTER TABLE ... ADD COLUMN` statements are a one-time upgrade and can fail with duplicate-column errors if repeated. Keep the file in GitHub as a record only.
+
+For a brand-new empty database only, use `schema.sql` once to create the full schema. Do not run `schema.sql` over an existing live database as a substitute for a reviewed migration.
+
+## 2. Verify Worker Secret
+
+Make sure `SESSION_SECRET` is configured in **Workers & Pages → `voxelcraft-server` → Settings → Variables and Secrets** (Type: **Secret**, at least 32 random characters), or via CLI:
+
+```bash
+npx wrangler secret put SESSION_SECRET
+```
+
+Never place `SESSION_SECRET` in `wrangler.toml` or `public/index.html`.
+
+## 3. Deploy to Cloudflare
+
+Push the updated files (`wrangler.toml`, `src/index.ts`, `src/room.ts`, `public/index.html`, `package.json`, `tsconfig.json`, `schema.sql`, `migration.sql`) to your GitHub repo (`tomatosmp-network/voxelcraft-cloudflare`) or run:
+
+```bash
+npm install
+npm run typecheck
+npm run deploy
+```
+
+> **Important**: Delete the old capital-`I` `src/Index.ts` if it still exists in your GitHub repository so only `src/index.ts` remains.
+
+## 4. Minecraft compatibility status
+
+This release supports **VoxelCraft multiplayer only** (this Worker API, D1, Durable Objects, and VoxelCraft World IDs). It does **not** implement the Minecraft Java or Bedrock network protocol. Standard Minecraft `IP:port` servers cannot be joined from this build. The read-only endpoint `/api/compatibility` reports these capabilities explicitly.
+
+A real Bedrock/Java bridge is a separate engineering project: protocol handshake, authentication, packet translation, world/block/entity mapping, version handling, and a persistent gateway process. Do not advertise Minecraft server compatibility until that gateway and in-game client have been implemented and tested.
+
+## 5. Deploy and post-deploy verification
+
+After uploading the changed files to the existing GitHub repository, deploy the Worker. **Do not change the D1 database ID, Durable Object binding, or re-run the migration.** Verify the compatibility endpoint first:
+
+- `/api/health` should return `ok: true`.
+- `/api/compatibility` should return `voxelcraftMultiplayer: true`, `minecraftJava: false`, and `minecraftBedrock: false`.
+
+
+- [ ] `GET https://voxelcraft-server.himanshu0968singhgimail-com.workers.dev/api/health` returns `{"ok": true, ...}`
+- [ ] Register & Login with username + password works (PBKDF2 100k iterations)
+- [ ] Guest login assigns a unique username & 6-character Friend Code
+- [ ] Two devices/tabs join the same Public World: both see each other's 3D avatar, chosen skin, floating username, walking animation, chat, and real-time block place + break sync
+- [ ] Private World blocks uninvited users and allows friends invited via Friend Code
+- [ ] Switching apps / reloading on Android preserves cloud world edits, player position, and inventory
+
+## 6. Audit notes and limits
+
+- The ZIP contains the browser client, Worker API, D1 schema/migration, and `WorldRoom` Durable Object.
+- WebSocket entry at `/mp` validates the signed session token, loads the user from D1, checks world existence and private-world invitation access, then forwards the authenticated identity to the room.
+- API exceptions are logged server-side and return a generic error to clients rather than exposing internal exception text.
+- The project has not been live-tested against the user's Cloudflare account or two physical devices as part of this ZIP preparation. Complete the post-deploy checks before treating multiplayer as production-verified.
+- `SESSION_SECRET` must be configured as a Cloudflare Worker Secret. Use a random value of at least 32 characters; never put it in source files or the browser HTML.
