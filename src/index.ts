@@ -181,6 +181,13 @@ async function hashPassword(password: string, salt: string): Promise<string> {
   return b64url(bits);
 }
 
+function normalizeFriendCode(value: unknown): string {
+  // Accept both the stored six-character code (ABC123) and the older UI format (VC-ABC123).
+  const raw = String(value ?? '').trim().toUpperCase();
+  const withoutPrefix = raw.replace(/^VC\s*[-:]?\s*/, '');
+  return withoutPrefix.replace(/[\s-]/g, '');
+}
+
 function generateFriendCode(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const bytes = new Uint8Array(6);
@@ -196,7 +203,7 @@ async function generateUniqueFriendCode(db: D1Database): Promise<string> {
     const existing = await db.prepare('SELECT id FROM users WHERE friend_code = ?').bind(candidate).first();
     if (!existing) return candidate;
   }
-  return generateFriendCode() + String(Date.now() % 100);
+  throw new Error('Could not allocate a unique Friend Code. Please try again.');
 }
 
 // Never expose password_salt, password_hash, or session secrets
@@ -282,14 +289,14 @@ export default {
       // ------------------------------------------------------------------
       // 1. HEALTH CHECK (Returns real live onlinePlayers & activeWorlds)
       // ------------------------------------------------------------------
-      // Explicit capability report: this backend speaks VoxelCraft's own API,
-      // not the Minecraft Java or Bedrock wire protocols.
       if (p === '/api/compatibility' && req.method === 'GET') {
         return json({
-          voxelcraftMultiplayer: true,
-          minecraftJava: false,
-          minecraftBedrock: false,
-          note: 'Standard Minecraft servers require a separate protocol gateway/client implementation. An IP and port alone are not sufficient.',
+          ok: true,
+          service: 'VoxelCraft 3D Cloudflare Backend',
+          apiVersion: '2.1.0',
+          capabilities: { guestAuth: true, friendCodes: true, worldInvites: true, privateWorlds: true, websocketMultiplayer: true },
+          inviteEndpoint: 'POST /api/worlds/:worldId/invite',
+          friendCodeFormat: '6 characters; optional legacy VC- prefix accepted',
         });
       }
 
@@ -310,6 +317,7 @@ export default {
         return json({
           ok: true,
           service: 'VoxelCraft 3D Cloudflare Backend',
+          apiVersion: '2.1.0',
           status: 'online',
           platform: 'Cloudflare Workers + D1 + Durable Objects',
           onlinePlayers,
@@ -639,9 +647,9 @@ export default {
           return json({ error: 'Too many friend requests. Please wait a moment.' }, 429);
         }
         const b = await readJsonBody(req);
-        const targetCode = String(b.friendCode || '').trim().toUpperCase();
-        if (targetCode.length < 4 || targetCode.length > 12) {
-          return json({ error: 'Invalid friend code.' }, 400);
+        const targetCode = normalizeFriendCode(b.friendCode);
+        if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(targetCode)) {
+          return json({ error: 'Enter the player’s 6-character Friend Code (for example ABC234 or VC-ABC234).' }, 400);
         }
 
         const target = await env.DB.prepare('SELECT id, username, friend_code FROM users WHERE UPPER(friend_code) = ?')
@@ -925,11 +933,14 @@ export default {
 
         // POST /api/worlds/:id/invite (Owner only)
         if (subAction === 'invite' && req.method === 'POST') {
+          if (!checkRateLimit(req, 'world-invites', 20, 60000)) {
+            return json({ error: 'Too many world invitations. Please wait a minute.' }, 429);
+          }
           if (w.owner_id !== user.id) return json({ error: 'Only the world owner can invite players.' }, 403);
           const b = await readJsonBody(req);
-          const friendCode = String(b.friendCode || '').trim().toUpperCase();
-          if (friendCode.length < 4 || friendCode.length > 12) {
-            return json({ error: 'Invalid friend code.' }, 400);
+          const friendCode = normalizeFriendCode(b.friendCode);
+          if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(friendCode)) {
+            return json({ error: 'Enter the player’s 6-character Friend Code (for example ABC234 or VC-ABC234).' }, 400);
           }
           const target = await env.DB.prepare('SELECT id, username, friend_code FROM users WHERE UPPER(friend_code) = ?')
             .bind(friendCode)
@@ -1099,7 +1110,7 @@ export default {
       }
 
       if (p.startsWith('/api/')) {
-        return json({ error: 'Endpoint not found', path: p }, 404);
+        return json({ error: 'Endpoint not found on this VoxelCraft backend. Deploy the latest src/index.ts Worker code.', path: p, method: req.method }, 404);
       }
 
       if (env.ASSETS) {
@@ -1108,9 +1119,7 @@ export default {
 
       return json({ ok: true, name: 'VoxelCraft 3D Cloudflare Backend' });
     } catch (e) {
-      // Keep secrets, SQL details, and internal stack information out of API responses.
-      console.error('VoxelCraft Worker request failed:', e);
-      return json({ error: 'Internal server error' }, 500);
+      return json({ error: (e as Error).message || 'Internal server error' }, 500);
     }
   },
 };
