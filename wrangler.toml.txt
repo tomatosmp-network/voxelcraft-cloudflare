@@ -1,0 +1,21 @@
+name = "voxelcraft-server"
+main = "src/index.ts"
+compatibility_date = "2026-12-10"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "WORLD_ROOMS"
+class_name = "WorldRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["WorldRoom"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "voxelcraft-db"
+database_id = "26f3b718-5da7-4dce-95dd-09d3557c7355"
+
+[assets]
+directory = "./public"
+run_worker_first = ["/api/*", "/mp"]
