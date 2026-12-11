@@ -1,14 +1,18 @@
 {
-  "name": "voxelcraft-cloudflare-backend",
-  "version": "1.0.0",
+  "name": "voxelcraft-cloudflare",
+  "version": "2.0.0",
   "private": true,
+  "description": "VoxelCraft 3D Cloudflare Workers + D1 + Durable Objects multiplayer backend and frontend",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "typecheck": "wrangler types && tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:migrate:remote": "wrangler d1 execute voxelcraft-db --remote --file=./migration.sql",
+    "db:schema:local": "wrangler d1 execute voxelcraft-db --local --file=./schema.sql"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
-    "wrangler": "4.172.1"
+    "@cloudflare/workers-types": "^4.20260101.0",
+    "typescript": "^5.7.3",
+    "wrangler": "^3.100.0"
   }
 }
