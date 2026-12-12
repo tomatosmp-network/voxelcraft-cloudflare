@@ -18,4 +18,4 @@ database_id = "26f3b718-5da7-4dce-95dd-09d3557c7355"
 
 [assets]
 directory = "./public"
-run_worker_first = ["/api/*", "/mp"]
+run_worker_first = false
