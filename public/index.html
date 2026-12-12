@@ -534,9 +534,9 @@
 
         <div id="google-signed-out-view" class="space-y-3 text-xs">
           <div class="p-2.5 bg-zinc-900 text-zinc-100 border-2 border-zinc-700 leading-relaxed">
-            <div class="font-bold text-amber-300 mb-1">Google Account Required</div>
+            <div class="font-bold text-emerald-300 mb-1">Sign in with Google or Play as Guest</div>
             <p class="text-[11px] text-zinc-200">
-              VoxelCraft 3D खेलने के लिए अपने <strong>Google Account</strong> से Sign In करना ज़रूरी है। Guest ID से खेलना बंद है ताकि आपके Worlds, Skins और Multiplayer Profile सुरक्षित रहें।
+              अपने <strong>Google Account</strong> से Sign In करें (आगे आप अपना Minecraft जैसा Username और Logo सेट कर सकेंगे), या नीचे <strong>Guest</strong> के रूप में खेलें।
             </p>
           </div>
 
@@ -557,6 +557,14 @@
           </div>
 
           <div id="google-auth-status" class="text-[11px] font-bold text-zinc-800"></div>
+
+          <div class="border-t border-zinc-500/70 pt-2.5 space-y-1.5">
+            <div class="font-bold text-zinc-900 text-[11px]">या सीधे Guest के रूप में खेलें (Quick Guest)</div>
+            <div class="flex gap-1.5">
+              <input id="input-modal-guest-name" type="text" maxlength="16" placeholder="Guest Username (e.g. Alex_99)" class="flex-1 px-2 py-1.5 bg-zinc-900 text-white border border-zinc-600 text-xs" />
+              <button id="btn-modal-guest-play" type="button" class="mc-btn mc-btn-green px-3 py-1.5 text-xs font-bold cursor-pointer shrink-0">▶ Guest</button>
+            </div>
+          </div>
         </div>
 
         <div id="google-signed-in-view" class="hidden space-y-3 text-xs">
@@ -572,6 +580,32 @@
             <button id="btn-google-continue-play" type="button" class="mc-btn mc-btn-green flex-1 py-2 text-xs font-bold cursor-pointer">▶ Play VoxelCraft 3D</button>
             <button id="btn-google-signout" type="button" class="mc-btn px-3 py-2 text-xs font-bold cursor-pointer">Sign Out</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- MINECRAFT-STYLE PROFILE SETUP MODAL (USERNAME + LOGO, NO CAPTCHA) -->
+    <div id="profile-setup-modal" class="hidden absolute inset-0 z-50 bg-black/84 flex items-center justify-center p-3">
+      <div class="mc-panel max-w-md w-full p-5 text-left">
+        <div class="flex items-center justify-between mb-3 border-b-2 border-zinc-500 pb-2">
+          <h2 class="mc-font text-base font-bold text-zinc-900">🎮 Set Your Gamertag &amp; Logo</h2>
+          <button id="btn-close-profile-setup" type="button" class="mc-btn w-7 h-7 text-xs font-bold cursor-pointer" aria-label="Close">✕</button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div class="p-2.5 bg-zinc-900 text-zinc-100 border-2 border-zinc-700 text-[11px] leading-relaxed">
+            अपना <strong>Minecraft Gamertag (Username)</strong> और <strong>Player Logo</strong> चुनें — यही नाम और लोगो पूरे गेम और मल्टीप्लेयर में दिखेगा।
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold mb-1 text-zinc-900">Gamertag / Username (3–16 अक्षर)</label>
+            <input id="input-setup-gamertag" type="text" maxlength="16" placeholder="e.g. Himanshu_MC" class="w-full px-2.5 py-2 bg-zinc-900 text-white border-2 border-zinc-600 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold mb-1.5 text-zinc-900">Choose Your Player Logo / Avatar</label>
+            <div id="profile-logo-grid" class="grid grid-cols-4 gap-2"></div>
+          </div>
+          <div id="profile-setup-err" class="hidden text-[11px] font-bold text-rose-700"></div>
+          <button id="btn-save-profile-setup" type="button" class="mc-btn mc-btn-green w-full py-2.5 text-xs font-bold cursor-pointer">✓ Save &amp; Continue</button>
         </div>
       </div>
     </div>
@@ -689,9 +723,14 @@
           </div>
 
           <div id="add-server-form" class="hidden bg-zinc-800/90 border border-zinc-600 p-2.5 text-white space-y-1.5">
-            <div class="text-[11px] font-bold text-zinc-200">Add Server (World ID or Custom Server Address)</div>
-            <input id="input-add-srv-name" type="text" maxlength="32" placeholder="Server Name (e.g. Friends SMP)" class="w-full px-2 py-1 bg-zinc-900 text-white border border-zinc-600 text-xs" />
-            <input id="input-add-srv-addr" type="text" placeholder="VoxelCraft World ID (UUID) or VoxelCraft Server URL (https://...)" class="w-full px-2 py-1 bg-zinc-900 text-white border border-zinc-600 text-xs" />
+            <div class="text-[11px] font-bold text-zinc-200">Add Minecraft / VoxelCraft Server</div>
+            <input id="input-add-srv-name" type="text" maxlength="32" placeholder="Server Name (e.g. BattlePie SMP)" class="w-full px-2 py-1 bg-zinc-900 text-white border border-zinc-600 text-xs" />
+            <div class="flex gap-1.5">
+              <input id="input-add-srv-addr" type="text" placeholder="IP / Domain (e.g. play.battlepie.net)" class="flex-1 px-2 py-1 bg-zinc-900 text-white border border-zinc-600 text-xs" />
+              <input id="input-add-srv-port" type="number" min="1" max="65535" value="25565" placeholder="Port" class="w-20 px-2 py-1 bg-zinc-900 text-white border border-zinc-600 text-xs text-center" />
+            </div>
+            <input id="input-add-srv-bridge" type="text" placeholder="Bridge URL (e.g. wss://your-bridge.onrender.com or ws://localhost:8081)" class="w-full px-2 py-1 bg-zinc-900 text-emerald-200 border border-zinc-600 text-[11px]" />
+            <div class="text-[10px] text-zinc-400">असली Minecraft Java सर्वर (Port 25565) के लिए अपना Node.js Bridge URL ऊपर डालें</div>
             <div class="flex gap-1.5 justify-end">
               <button id="btn-cancel-add-server" type="button" class="mc-btn px-2.5 py-1 text-[10px] font-bold cursor-pointer">Cancel</button>
               <button id="btn-save-add-server" type="button" class="mc-btn mc-btn-green px-3 py-1 text-[10px] font-bold cursor-pointer">Save Server</button>
@@ -845,13 +884,19 @@
           <div class="border-t border-zinc-600 pt-2 space-y-2">
             <div>
               <label class="block text-[11px] font-bold mb-1 text-zinc-900">Quick Play as Guest (No Password Needed)</label>
-              <label class="block text-[11px] font-bold mb-1 text-zinc-900">Google Account (Required to Play — Guest Disabled)</label>
-              <div class="flex items-center justify-between gap-2 p-2 bg-zinc-900/90 border border-zinc-600 text-white">
+              <label class="block text-[11px] font-bold mb-1 text-zinc-900">Google Account &amp; Profile</label>
+              <div class="flex items-center justify-between gap-2 p-2 bg-zinc-900/90 border border-zinc-600 text-white mb-2">
                 <div id="acc-google-status" class="text-[11px] text-amber-300 truncate">Not signed in with Google</div>
-                <button id="btn-open-google-signin" type="button" class="mc-btn mc-btn-green px-2.5 py-1 text-[11px] font-bold cursor-pointer shrink-0">Sign in with Google</button>
+                <div class="flex gap-1 shrink-0">
+                  <button id="btn-open-profile-setup" type="button" class="mc-btn px-2 py-1 text-[11px] font-bold cursor-pointer">✏️ Profile</button>
+                  <button id="btn-open-google-signin" type="button" class="mc-btn mc-btn-green px-2.5 py-1 text-[11px] font-bold cursor-pointer">Google</button>
+                </div>
               </div>
-              <input id="input-guest-name" type="hidden" value="" />
-              <button id="btn-auth-guest" type="button" class="hidden"></button>
+              <label class="block text-[11px] font-bold mb-1 text-zinc-900">Quick Guest (No Password Needed)</label>
+              <div class="flex gap-1.5">
+                <input id="input-guest-name" type="text" maxlength="15" placeholder="Guest Username (3-15 chars)" class="flex-1 px-2 py-1.5 bg-zinc-900 text-white border border-zinc-600 text-xs" />
+                <button id="btn-auth-guest" type="button" class="mc-btn mc-btn-green px-3 py-1.5 text-xs font-bold cursor-pointer shrink-0">▶ Guest</button>
+              </div>
             </div>
             <div class="border-t border-zinc-500/60 pt-2">
               <label class="block text-[11px] font-bold mb-1 text-zinc-900">VoxelCraft Account (Sync Across Devices)</label>
@@ -6394,7 +6439,7 @@
       // Unified non-overlapping modal navigation manager
       const TOP_LEVEL_MODALS = [
         'world-hub-modal', 'create-world-modal', 'load-world-modal',
-        'skins-modal', 'inventory-modal', 'settings-modal', 'help-modal', 'about-modal', 'marketplace-modal', 'google-signin-modal'
+        'skins-modal', 'inventory-modal', 'settings-modal', 'help-modal', 'about-modal', 'marketplace-modal', 'google-signin-modal', 'profile-setup-modal'
       ];
       const SUB_DIALOG_MODALS = ['rename-modal', 'delete-confirm-modal'];
       let activeModalId = null;
@@ -8839,7 +8884,7 @@
       const VOXELCRAFT_CONFIG = {
         API_BASE_URL: 'https://voxelcraft-server.himanshu0968singhgimail-com.workers.dev',
         GOOGLE_CLIENT_ID: '305604796389-t5e7udl9fjp1iroofd5g5l8vjp5rf1vh.apps.googleusercontent.com',
-        REQUIRE_GOOGLE_SIGNIN: true
+        REQUIRE_GOOGLE_SIGNIN: false
       };
 
       const PROFILE_KEY = 'voxelcraft_3d_profile_v1';
@@ -9794,7 +9839,7 @@
                 <span class="inline-block w-2 h-2 rounded-full shrink-0 ${stDot}"></span>
                 <span class="truncate">${escHtml(srv.name)}</span>
               </div>
-              <div class="text-[10px] text-zinc-300 truncate">${escHtml(stText)} • ${isUrl ? 'Custom Server' : 'World ID'}</div>
+              <div class="text-[10px] text-zinc-300 truncate">${escHtml(stText)} • ${escHtml(srv.address || '')}${srv.port && !/^https?:/i.test(srv.address || '') && !/^[0-9a-f]{8}-/i.test(srv.address || '') ? ':' + escHtml(String(srv.port)) : ''}</div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button class="btn-csrv-join mc-btn mc-btn-green px-2 py-1 text-[10px] font-bold cursor-pointer">Join Server</button>
@@ -9803,6 +9848,21 @@
           `;
           card.querySelector('.btn-csrv-join').addEventListener('click', async () => {
             playSound('click');
+            const addrClean = String(srv.address || '').trim();
+            const portClean = String(srv.port || '19132').trim();
+            const isWsOrIp = /^wss?:\/\//i.test(addrClean) || (!isUrl && !/^[0-9a-f]{8}-/i.test(addrClean) && addrClean.includes('.'));
+            if (isWsOrIp) {
+              const savedBridge = (() => { try { return localStorage.getItem('voxelcraft_mc_bridge_url') || ''; } catch (_) { return ''; } })();
+              const bUrl = String(srv.bridgeUrl || savedBridge || '').trim();
+              if (!bUrl) {
+                alert(`Bridge URL सेट नहीं है!\n\nअसली Minecraft सर्वर (${addrClean}:${portClean}) से जुड़ने के लिए पहले अपने Node.js Bridge Server को Render.com या Termux पर चलाएँ, और उसका Bridge URL (जैसे wss://your-bridge.onrender.com) "Add Server" में डालें।`);
+                return;
+              }
+              if (typeof connectViaMinecraftBridge === 'function') {
+                connectViaMinecraftBridge(bUrl, addrClean, Number(portClean) || 25565, srv.name || addrClean);
+              }
+              return;
+            }
             if (isUrl) {
               const targetBase = srv.address.replace(/\/+$/, '');
               const primaryBase = String(VOXELCRAFT_CONFIG.API_BASE_URL || '').replace(/\/+$/, '');
@@ -9838,19 +9898,37 @@
         await Promise.all(customServers.map(async (srv) => {
           srv._status = 'connecting';
           renderCustomServersUI();
-          const isUrl = /^https?:\/\//i.test(srv.address || '');
+          const addrRaw = String(srv.address || '').trim();
+          const portRaw = String(srv.port || '19132').trim();
+          const isUrl = /^https?:\/\//i.test(addrRaw);
+          const isWs = /^wss?:\/\//i.test(addrRaw);
+          const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(addrRaw);
+          const isIpOrDomain = !isUrl && !isWs && !isUuid && addrRaw.includes('.');
           try {
             if (isUrl) {
-              const h = await apiCall('/api/health', 'GET', null, 6000, srv.address);
+              const h = await apiCall('/api/health', 'GET', null, 6000, addrRaw);
               srv._status = h && h.ok ? 'online' : 'offline';
               srv._onlinePlayers = h ? h.onlinePlayers : 0;
+            } else if (isWs || isIpOrDomain) {
+              const wsUrl = isWs ? addrRaw : ((/^(localhost|127\.|192\.168\.|10\.)/i.test(addrRaw) ? 'ws://' : 'wss://') + addrRaw + (portRaw ? ':' + portRaw : ''));
+              const ok = await new Promise((resolve) => {
+                let done = false;
+                try {
+                  const s = new WebSocket(wsUrl);
+                  const t = setTimeout(() => { if (!done) { done = true; try { s.close(); } catch (_) {} resolve(false); } }, 2800);
+                  s.onopen = () => { if (!done) { done = true; clearTimeout(t); try { s.close(); } catch (_) {} resolve(true); } };
+                  s.onerror = () => { if (!done) { done = true; clearTimeout(t); resolve(false); } };
+                } catch (_) { resolve(false); }
+              });
+              srv._status = ok ? 'online' : 'offline';
+              srv._onlinePlayers = undefined;
             } else {
-              const found = publicWorldsCache.find((w) => w.id === srv.address);
+              const found = publicWorldsCache.find((w) => w.id === addrRaw);
               if (found) {
                 srv._status = 'online';
                 srv._onlinePlayers = found.onlinePlayers || 0;
               } else {
-                srv._status = backendStatus === 'online' ? 'online' : 'offline';
+                srv._status = 'offline';
                 srv._onlinePlayers = undefined;
               }
             }
@@ -9982,13 +10060,20 @@
         on('btn-save-add-server', () => {
           const name = (document.getElementById('input-add-srv-name')?.value || '').trim();
           const address = (document.getElementById('input-add-srv-addr')?.value || '').trim();
-          if (!name || !address) { showToast('Enter both Server Name and World ID / Address'); return; }
-          customServers.unshift({ id: 'cs_' + Date.now(), name, address, _status: 'connecting' });
+          const port = (document.getElementById('input-add-srv-port')?.value || '25565').trim() || '25565';
+          const bridgeInput = (document.getElementById('input-add-srv-bridge')?.value || '').trim();
+          const savedBridge = (() => { try { return localStorage.getItem('voxelcraft_mc_bridge_url') || ''; } catch (_) { return ''; } })();
+          const bridgeUrl = bridgeInput || savedBridge;
+          if (bridgeInput) { try { localStorage.setItem('voxelcraft_mc_bridge_url', bridgeInput); } catch (_) {} }
+          if (!name || !address) { showToast('Enter both Server Name and Server IP / Address'); return; }
+          customServers.unshift({ id: 'cs_' + Date.now(), name, address, port, bridgeUrl, _status: 'connecting' });
           saveCustomServers();
           const nEl = document.getElementById('input-add-srv-name');
           const aEl = document.getElementById('input-add-srv-addr');
+          const pEl = document.getElementById('input-add-srv-port');
           if (nEl) nEl.value = '';
           if (aEl) aEl.value = '';
+          if (pEl) pEl.value = '19132';
           const f = document.getElementById('add-server-form');
           if (f) f.classList.add('hidden');
           renderCustomServersUI();
@@ -10517,6 +10602,27 @@
         return Boolean(googleUser && googleUser.sub && googleUser.email);
       }
 
+      const PROFILE_LOGOS = [
+        { id: 'google', label: 'Google', icon: '🌐' },
+        { id: 'steve', label: 'Steve', icon: '🧑' },
+        { id: 'creeper', label: 'Creeper', icon: '🟩' },
+        { id: 'sword', label: 'Warrior', icon: '⚔️' },
+        { id: 'diamond', label: 'Diamond', icon: '💎' },
+        { id: 'apple', label: 'Gold Apple', icon: '🍎' },
+        { id: 'portal', label: 'Nether', icon: '🟪' },
+        { id: 'crown', label: 'King', icon: '👑' }
+      ];
+      let selectedLogoId = playerProfile.avatarLogo || 'steve';
+
+      function getActiveLogoBadgeHtml(sizeCls = 'w-4 h-4 text-[10px] leading-4') {
+        const logoId = playerProfile.avatarLogo || 'steve';
+        if (logoId === 'google' && googleUser && googleUser.picture) {
+          return `<img src="${googleUser.picture}" alt="" class="${sizeCls} border border-[#1e1e1f] object-cover" />`;
+        }
+        const found = PROFILE_LOGOS.find((l) => l.id === logoId) || PROFILE_LOGOS[1];
+        return `<span class="inline-block ${sizeCls} bg-[#d8a684] border border-[#1e1e1f] text-center">${found.icon}</span>`;
+      }
+
       function syncGoogleProfileToUI() {
         const signedIn = isGoogleSignedIn();
         const accBtn = document.getElementById('btn-menu-account');
@@ -10527,34 +10633,77 @@
         const inView = document.getElementById('google-signed-in-view');
 
         if (signedIn) {
-          playerProfile.username = googleUser.name || googleUser.email.split('@')[0];
+          if (!playerProfile.profileConfigured) {
+            playerProfile.username = (googleUser.name || googleUser.email.split('@')[0]).replace(/[^a-zA-Z0-9_ ]/g, '').trim().slice(0, 16) || 'Player';
+            if (googleUser.picture && !playerProfile.avatarLogo) playerProfile.avatarLogo = 'google';
+          }
           playerProfile.isGuest = false;
           playerProfile.googleSub = googleUser.sub;
           playerProfile.googleEmail = googleUser.email;
           playerProfile.googlePicture = googleUser.picture || '';
           saveProfileLocal();
 
-          if (accBtn) accBtn.textContent = '✓ ' + (googleUser.given_name || googleUser.name || 'Google');
+          if (accBtn) accBtn.textContent = '✓ ' + (playerProfile.username || 'Google');
           if (menuName) menuName.textContent = playerProfile.username;
-          if (profBtn && googleUser.picture) {
-            profBtn.innerHTML = `<img src="${googleUser.picture}" alt="" class="w-4 h-4 border border-[#1e1e1f] object-cover" /><span>${escapeHtml(googleUser.given_name || 'Profile')}</span>`;
+          if (profBtn) {
+            profBtn.innerHTML = `${getActiveLogoBadgeHtml()}<span>${escHtml(playerProfile.username || 'Profile')}</span>`;
           }
-          if (accStatus) accStatus.textContent = `✓ ${googleUser.name} (${googleUser.email})`;
+          if (accStatus) accStatus.textContent = `✓ ${playerProfile.username} (${googleUser.email})`;
           if (outView) outView.classList.add('hidden');
           if (inView) inView.classList.remove('hidden');
           const picEl = document.getElementById('google-profile-pic');
           const nameEl = document.getElementById('google-profile-name');
           const emailEl = document.getElementById('google-profile-email');
           if (picEl) picEl.src = googleUser.picture || '';
-          if (nameEl) nameEl.textContent = googleUser.name || 'Google Player';
+          if (nameEl) nameEl.textContent = playerProfile.username || googleUser.name || 'Google Player';
           if (emailEl) emailEl.textContent = googleUser.email || '';
         } else {
-          if (accBtn) accBtn.textContent = 'Sign In (Google)';
-          if (accStatus) accStatus.textContent = 'Not signed in with Google (Required)';
+          const dispName = (playerProfile.username && playerProfile.username !== 'VoxelExplorer') ? playerProfile.username : 'Profile';
+          if (accBtn) accBtn.textContent = playerProfile.isGuest && backendCfg.token ? ('👤 ' + dispName) : 'Sign In';
+          if (menuName) menuName.textContent = (playerProfile.username && playerProfile.username !== 'VoxelExplorer') ? playerProfile.username : 'Steve';
+          if (profBtn) {
+            profBtn.innerHTML = `${getActiveLogoBadgeHtml()}<span>${escHtml(dispName)}</span>`;
+          }
+          if (accStatus) accStatus.textContent = 'Not signed in with Google (Guest Active)';
           if (outView) outView.classList.remove('hidden');
           if (inView) inView.classList.add('hidden');
         }
         if (typeof renderAccountUI === 'function') renderAccountUI();
+      }
+
+      function openProfileSetupModal() {
+        selectedLogoId = playerProfile.avatarLogo || (isGoogleSignedIn() && googleUser.picture ? 'google' : 'steve');
+        const inp = document.getElementById('input-setup-gamertag');
+        if (inp) {
+          const base = (playerProfile.username && playerProfile.username !== 'VoxelExplorer')
+            ? playerProfile.username
+            : (googleUser && googleUser.name ? googleUser.name.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 16) : '');
+          inp.value = base;
+        }
+        const errEl = document.getElementById('profile-setup-err');
+        if (errEl) errEl.classList.add('hidden');
+        const grid = document.getElementById('profile-logo-grid');
+        if (grid) {
+          grid.innerHTML = '';
+          PROFILE_LOGOS.forEach((lg) => {
+            if (lg.id === 'google' && (!googleUser || !googleUser.picture)) return;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const active = selectedLogoId === lg.id;
+            btn.className = `mc-btn p-2 flex flex-col items-center gap-1 text-[10px] cursor-pointer ${active ? 'ring-2 ring-emerald-400 bg-emerald-900/40' : ''}`;
+            btn.innerHTML = lg.id === 'google'
+              ? `<img src="${googleUser.picture}" alt="" class="w-7 h-7 border border-black object-cover" /><span>${lg.label}</span>`
+              : `<span class="text-xl leading-none">${lg.icon}</span><span>${lg.label}</span>`;
+            btn.addEventListener('click', () => {
+              playSound('click');
+              selectedLogoId = lg.id;
+              grid.querySelectorAll('button').forEach((b) => b.classList.remove('ring-2', 'ring-emerald-400', 'bg-emerald-900/40'));
+              btn.classList.add('ring-2', 'ring-emerald-400', 'bg-emerald-900/40');
+            });
+            grid.appendChild(btn);
+          });
+        }
+        openModal('profile-setup-modal', null);
       }
 
       function handleGoogleCredentialResponse(response) {
@@ -10577,11 +10726,8 @@
         syncGoogleProfileToUI();
         showToast(`Signed in with Google: ${googleUser.name} ✓`);
         closeModal('google-signin-modal');
-        if (pendingPostAuthAction) {
-          const fn = pendingPostAuthAction;
-          pendingPostAuthAction = null;
-          fn();
-        }
+        // Open Minecraft-style Gamertag + Logo Setup (No Captcha)
+        openProfileSetupModal();
       }
 
       function initGoogleSignInButton() {
@@ -10700,7 +10846,180 @@
           }
         }, true);
       }
+      bindGsiBtn('btn-open-profile-setup', () => { playSound('click'); closeModal('account-modal'); openProfileSetupModal(); });
+      bindGsiBtn('btn-close-profile-setup', () => {
+        playSound('click');
+        closeModal('profile-setup-modal');
+        if (pendingPostAuthAction) { const fn = pendingPostAuthAction; pendingPostAuthAction = null; fn(); }
+      });
+      bindGsiBtn('btn-save-profile-setup', () => {
+        playSound('click');
+        const rawName = (document.getElementById('input-setup-gamertag')?.value || '').trim();
+        const errEl = document.getElementById('profile-setup-err');
+        if (rawName.length < 3) {
+          if (errEl) { errEl.textContent = 'कम से कम 3 अक्षर का Username डालें।'; errEl.classList.remove('hidden'); }
+          return;
+        }
+        playerProfile.username = rawName.slice(0, 16);
+        playerProfile.avatarLogo = selectedLogoId;
+        playerProfile.profileConfigured = true;
+        saveProfileLocal();
+        syncGoogleProfileToUI();
+        closeModal('profile-setup-modal');
+        showToast(`Welcome, ${playerProfile.username}! 🎮`);
+        if (pendingPostAuthAction) {
+          const fn = pendingPostAuthAction;
+          pendingPostAuthAction = null;
+          fn();
+        }
+      });
+      bindGsiBtn('btn-modal-guest-play', async () => {
+        playSound('click');
+        const gName = (document.getElementById('input-modal-guest-name')?.value || '').trim() || ('Guest_' + Math.floor(100 + Math.random() * 899));
+        playerProfile.username = gName.slice(0, 16);
+        playerProfile.isGuest = true;
+        playerProfile.profileConfigured = true;
+        saveProfileLocal();
+        syncGoogleProfileToUI();
+        if (getApiBaseUrl() && typeof guestLogin === 'function') {
+          await guestLogin(playerProfile.username);
+        }
+        closeModal('google-signin-modal');
+        showToast(`Playing as Guest: ${playerProfile.username}`);
+        if (pendingPostAuthAction) { const fn = pendingPostAuthAction; pendingPostAuthAction = null; fn(); }
+      });
       window.addEventListener('load', () => { if (!isGoogleSignedIn()) initGoogleSignInButton(); });
+
+
+
+      // ============================================================
+      // MINECRAFT JAVA BRIDGE CLIENT (Node.js WebSocket Bridge)
+      // ============================================================
+      let mcBridgeWs = null;
+      let mcBridgeMoveTimer = null;
+
+      function disconnectMinecraftBridge(silent = false) {
+        if (mcBridgeMoveTimer) { clearInterval(mcBridgeMoveTimer); mcBridgeMoveTimer = null; }
+        if (mcBridgeWs) {
+          try { mcBridgeWs.send(JSON.stringify({ type: 'disconnect' })); } catch (_) {}
+          try { mcBridgeWs.close(); } catch (_) {}
+          mcBridgeWs = null;
+        }
+        if (!silent) showToast('Disconnected from Minecraft Bridge');
+      }
+
+      function normalizeBridgeWsUrl(rawUrl) {
+        let u = String(rawUrl || '').trim().replace(/\/+$/, '');
+        if (/^https:\/\//i.test(u)) u = u.replace(/^https:\/\//i, 'wss://');
+        else if (/^http:\/\//i.test(u)) u = u.replace(/^http:\/\//i, 'ws://');
+        else if (!/^wss?:\/\//i.test(u)) u = (/^(localhost|127\.|192\.168\.|10\.)/i.test(u) ? 'ws://' : 'wss://') + u;
+        if (!u.endsWith('/bridge')) u += '/bridge';
+        return u;
+      }
+
+      function connectViaMinecraftBridge(bridgeUrl, mcHost, mcPort, serverLabel) {
+        disconnectMinecraftBridge(true);
+        const wsEndpoint = normalizeBridgeWsUrl(bridgeUrl);
+        const uname = (playerProfile && playerProfile.username && playerProfile.username !== 'VoxelExplorer')
+          ? playerProfile.username.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 16)
+          : ('Voxel_' + Math.floor(100 + Math.random() * 899));
+
+        showToast(`Connecting via Bridge to ${mcHost}:${mcPort}...`);
+        try {
+          mcBridgeWs = new WebSocket(wsEndpoint);
+        } catch (err) {
+          alert('Invalid Bridge URL: ' + err.message);
+          return;
+        }
+
+        mcBridgeWs.onopen = () => {
+          mcBridgeWs.send(JSON.stringify({
+            type: 'connect',
+            host: mcHost,
+            port: Number(mcPort) || 25565,
+            username: uname
+          }));
+        };
+
+        mcBridgeWs.onmessage = (ev) => {
+          let data;
+          try { data = JSON.parse(ev.data); } catch (_) { return; }
+          if (!data || !data.type) return;
+
+          if (data.type === 'status') {
+            showToast(data.message);
+          } else if (data.type === 'error') {
+            showToast('Bridge: ' + data.message);
+            alert('Minecraft Bridge Error:\n' + data.message);
+          } else if (data.type === 'connected') {
+            closeAllModals();
+            state.worldName = serverLabel || mcHost;
+            state.worldId = 'mc_bridge_' + Date.now();
+            state.gameMode = (data.gameMode === 'creative') ? 'creative' : 'survival';
+            setScreenState('playing');
+            if (data.pos) {
+              state.playerPos.set(data.pos.x, data.pos.y + EYE_HEIGHT_STAND + 0.2, data.pos.z);
+              state.velocity.set(0, 0, 0);
+            }
+            showToast(`Joined ${mcHost}:${mcPort} (MC ${data.version || ''}) as ${data.username}!`);
+            if (mcBridgeMoveTimer) clearInterval(mcBridgeMoveTimer);
+            mcBridgeMoveTimer = setInterval(() => {
+              if (!mcBridgeWs || mcBridgeWs.readyState !== 1 || !state.started) return;
+              try {
+                mcBridgeWs.send(JSON.stringify({
+                  type: 'move',
+                  x: Number(state.playerPos.x.toFixed(2)),
+                  y: Number((state.playerPos.y - state.currentEyeHeight).toFixed(2)),
+                  z: Number(state.playerPos.z.toFixed(2)),
+                  yaw: Number(state.yaw.toFixed(3)),
+                  pitch: Number(state.pitch.toFixed(3))
+                }));
+              } catch (_) {}
+            }, 160);
+          } else if (data.type === 'blocks_batch' && Array.isArray(data.blocks)) {
+            const dirtyChunks = new Set();
+            for (let i = 0; i < data.blocks.length; i++) {
+              const b = data.blocks[i];
+              if (!Array.isArray(b) || b.length < 4) continue;
+              const bx = Math.floor(b[0]), by = Math.floor(b[1]), bz = Math.floor(b[2]), bId = b[3];
+              worldMods.set(`${bx},${by},${bz}`, bId || null);
+              dirtyChunks.add(`${Math.floor(bx / CHUNK_SIZE)},${Math.floor(bz / CHUNK_SIZE)}`);
+            }
+            dirtyChunks.forEach((ck) => {
+              const [cx, cz] = ck.split(',').map(Number);
+              ensureChunkLoadedAt(cx * CHUNK_SIZE, cz * CHUNK_SIZE);
+              buildChunkMesh(cx, cz);
+            });
+          } else if (data.type === 'block_update') {
+            const bx = Math.floor(data.x), by = Math.floor(data.y), bz = Math.floor(data.z);
+            worldMods.set(`${bx},${by},${bz}`, data.blockId || null);
+            const cx = Math.floor(bx / CHUNK_SIZE), cz = Math.floor(bz / CHUNK_SIZE);
+            ensureChunkLoadedAt(bx, bz);
+            buildChunkMesh(cx, cz);
+          } else if (data.type === 'chat' && data.message) {
+            showToast('💬 ' + data.message.slice(0, 90));
+          } else if (data.type === 'health') {
+            if (typeof data.health === 'number') state.health = Math.max(0, Math.min(20, data.health));
+            if (typeof data.food === 'number') state.hunger = Math.max(0, Math.min(20, data.food));
+            if (typeof updateVitalsUI === 'function') updateVitalsUI();
+          } else if (data.type === 'disconnected') {
+            showToast('Server disconnected: ' + (data.reason || 'Closed'));
+            disconnectMinecraftBridge(true);
+          }
+        };
+
+        mcBridgeWs.onerror = () => {
+          showToast('Could not reach Bridge Server at ' + wsEndpoint);
+        };
+        mcBridgeWs.onclose = () => {
+          if (mcBridgeMoveTimer) { clearInterval(mcBridgeMoveTimer); mcBridgeMoveTimer = null; }
+        };
+      }
+
+      // Pre-fill saved Bridge URL when Add Server form opens
+      const savedBridgeInit = (() => { try { return localStorage.getItem('voxelcraft_mc_bridge_url') || ''; } catch (_) { return ''; } })();
+      const bridgeInputInit = document.getElementById('input-add-srv-bridge');
+      if (bridgeInputInit && savedBridgeInit) bridgeInputInit.value = savedBridgeInit;
 
 
       if (document.readyState === 'loading') {
